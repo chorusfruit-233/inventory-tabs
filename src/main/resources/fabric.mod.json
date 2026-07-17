@@ -17,13 +17,15 @@
   },
   "license": "${license}",
   "icon": "assets/${modId}/icon.png",
+  "environment": "client",
   "mixins": [
     "${modId}.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=${fl}",
     "fabric-api": ">=${fapi}",
-    "minecraft": ">=${mc}"
+    "minecraft": "=${mc}",
+    "java": ">=25"
   },
   "entrypoints": {
     "client": [

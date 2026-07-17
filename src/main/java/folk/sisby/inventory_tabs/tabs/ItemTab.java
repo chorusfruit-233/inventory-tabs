@@ -1,20 +1,22 @@
 package folk.sisby.inventory_tabs.tabs;
 
 import folk.sisby.inventory_tabs.util.HandlerSlotUtil;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.network.ClientPlayerInteractionManager;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Identifier;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.multiplayer.MultiPlayerGameMode;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.Level;
 
 import java.util.Map;
 import java.util.Objects;
@@ -42,40 +44,52 @@ public class ItemTab implements Tab {
     }
 
     @Override
-    public void close(ClientPlayerEntity player, ClientWorld world, ScreenHandler handler, ClientPlayerInteractionManager interactionManager) {
+    public void close(LocalPlayer player, ClientLevel world, AbstractContainerMenu handler, MultiPlayerGameMode interactionManager) {
         if (player == null) return;
         if (swappedSlot != -1) {
-            ItemStack inSwappedSlot = player.getInventory().getStack(swappedSlot);
-            if (ItemStack.areEqual(inSwappedSlot, swappedStack)) {
-                int slotIndex = handler.getSlotIndex(player.getInventory(), swappedSlot).getAsInt();
-                interactionManager.clickSlot(handler.syncId, slotIndex, player.getInventory().selectedSlot, SlotActionType.SWAP, player);
+            ItemStack inSwappedSlot = player.getInventory().getItem(swappedSlot);
+            if (ItemStack.matches(inSwappedSlot, swappedStack)) {
+                int slotIndex = handler.findSlot(player.getInventory(), swappedSlot).getAsInt();
+                interactionManager.handleContainerInput(handler.containerId, slotIndex, player.getInventory().getSelectedSlot(), ContainerInput.SWAP, player);
             }
         }
     }
 
     @Override
-    public void open(ClientPlayerEntity player, ClientWorld world, ScreenHandler handler, ClientPlayerInteractionManager interactionManager) {
-        int slotIndex = handler.getSlotIndex(player.getInventory(), slot).getAsInt();
-        if (slotIndex != player.getInventory().selectedSlot) interactionManager.clickSlot(handler.syncId, slotIndex, player.getInventory().selectedSlot, SlotActionType.SWAP, player);
-        if (sneakInteract) player.networkHandler.sendPacket(new ClientCommandC2SPacket(player, ClientCommandC2SPacket.Mode.PRESS_SHIFT_KEY));
-        interactionManager.interactItem(player, Hand.MAIN_HAND);
-        if (sneakInteract) player.networkHandler.sendPacket(new ClientCommandC2SPacket(player, ClientCommandC2SPacket.Mode.RELEASE_SHIFT_KEY));
-        if (unique && slotIndex != player.getInventory().selectedSlot) HandlerSlotUtil.mainHandSwapSlot = slot; // Can't swap back for non-uniques
+    public void open(LocalPlayer player, ClientLevel world, AbstractContainerMenu handler, MultiPlayerGameMode interactionManager) {
+        int slotIndex = handler.findSlot(player.getInventory(), slot).getAsInt();
+        if (slotIndex != player.getInventory().getSelectedSlot()) interactionManager.handleContainerInput(handler.containerId, slotIndex, player.getInventory().getSelectedSlot(), ContainerInput.SWAP, player);
+        Input input = player.input.keyPresses;
+        Input interactionInput = withShift(input, true);
+        boolean restoreInput = sneakInteract && !interactionInput.equals(input);
+        if (restoreInput) {
+            player.input.keyPresses = interactionInput;
+            player.connection.send(new ServerboundPlayerInputPacket(interactionInput));
+        }
+        try {
+            interactionManager.useItem(player, InteractionHand.MAIN_HAND);
+        } finally {
+            if (restoreInput) {
+                player.input.keyPresses = input;
+                player.connection.send(new ServerboundPlayerInputPacket(input));
+            }
+        }
+        if (unique && slotIndex != player.getInventory().getSelectedSlot()) HandlerSlotUtil.mainHandSwapSlot = slot; // Can't swap back for non-uniques
         if (!unique) {
             this.swappedSlot = this.slot;
-            this.swappedStack = player.getInventory().getStack(this.slot);
-            this.slot = player.getInventory().selectedSlot;
+            this.swappedStack = player.getInventory().getItem(this.slot);
+            this.slot = player.getInventory().getSelectedSlot();
         }
     }
 
     @Override
-    public boolean shouldBeRemoved(World world, boolean current) {
+    public boolean shouldBeRemoved(Level world, boolean current) {
         if (current) return false;
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return true;
-        if (!player.getInventory().getStack(slot).equals(stack)) return true;
+        if (!player.getInventory().getItem(slot).equals(stack)) return true;
         if (preclusions.values().stream().anyMatch(p -> p.test(stack))) return true;
-        if (MinecraftClient.getInstance().currentScreen instanceof HandledScreen<?> hs && hs.getScreenHandler().getSlotIndex(player.getInventory(), slot).isEmpty()) return true;
+        if (Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?> hs && hs.getMenu().findSlot(player.getInventory(), slot).isEmpty()) return true;
         return false;
     }
 
@@ -85,13 +99,17 @@ public class ItemTab implements Tab {
     }
 
     @Override
-    public Text getHoverText() {
-        return stack.hasCustomName() ? stack.getName().copy().formatted(Formatting.ITALIC) : stack.getName();
+    public Component getHoverText() {
+        return stack.has(DataComponents.CUSTOM_NAME) ? stack.getHoverName().copy().withStyle(ChatFormatting.ITALIC) : stack.getHoverName();
     }
 
     @Override
     public ItemStack getTabIcon() {
         return stack;
+    }
+
+    private static Input withShift(Input input, boolean shift) {
+        return new Input(input.forward(), input.backward(), input.left(), input.right(), input.jump(), shift, input.sprint());
     }
 
     @Override

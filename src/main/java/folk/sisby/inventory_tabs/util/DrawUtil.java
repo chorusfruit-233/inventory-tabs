@@ -1,18 +1,19 @@
 package folk.sisby.inventory_tabs.util;
 
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 
 public class DrawUtil {
-    public static void drawCrunched(DrawContext context, Identifier texture, int x, int y, int width, int height, int sourceWidth, int sourceHeight, int u, int v) {
+    public static void drawCrunchedSprite(GuiGraphicsExtractor context, Identifier sprite, int x, int y, int width, int height, int spriteWidth, int spriteHeight, int sourceWidth, int sourceHeight, int u, int v) {
         int leftWidth = width / 2 + (width % 2);
         int topHeight = height / 2 + (height % 2);
         int rightWidth = width - leftWidth;
         int bottomHeight = height - topHeight;
 
-        context.drawTexture(texture, x, y, u, v, leftWidth, topHeight); // Top Left
-        context.drawTexture(texture, x + leftWidth, y, u + sourceWidth - rightWidth, v, rightWidth, topHeight); // Top Right
-        context.drawTexture(texture, x, y + topHeight, u, v + sourceHeight - bottomHeight, leftWidth, bottomHeight); // Bottom Left
-        context.drawTexture(texture, x + leftWidth, y + topHeight, u + sourceWidth - rightWidth, v + sourceHeight - bottomHeight, rightWidth, bottomHeight); // Bottom Right
+        context.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, spriteWidth, spriteHeight, u, v, x, y, leftWidth, topHeight);
+        context.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, spriteWidth, spriteHeight, u + sourceWidth - rightWidth, v, x + leftWidth, y, rightWidth, topHeight);
+        context.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, spriteWidth, spriteHeight, u, v + sourceHeight - bottomHeight, x, y + topHeight, leftWidth, bottomHeight);
+        context.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, spriteWidth, spriteHeight, u + sourceWidth - rightWidth, v + sourceHeight - bottomHeight, x + leftWidth, y + topHeight, rightWidth, bottomHeight);
     }
 }

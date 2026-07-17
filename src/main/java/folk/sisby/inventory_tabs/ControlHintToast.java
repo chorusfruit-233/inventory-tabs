@@ -1,43 +1,54 @@
 package folk.sisby.inventory_tabs;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.toast.Toast;
-import net.minecraft.client.toast.ToastManager;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.components.toasts.Toast;
+import net.minecraft.client.gui.components.toasts.ToastManager;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
+import net.minecraft.resources.Identifier;
 
 public class ControlHintToast implements Toast {
-    protected Text title;
-    protected Text keyHint;
-    protected KeyBinding keyBinding;
+    protected Component title;
+    protected Component keyHint;
+    protected KeyMapping keyBinding;
     protected int titleWidth;
     protected int hintWidth;
+    protected Visibility wantedVisibility = Visibility.HIDE;
+    private static final Identifier BACKGROUND_SPRITE = Identifier.withDefaultNamespace("toast/system");
 
-    public ControlHintToast(Text title, KeyBinding keybinding)
+    public ControlHintToast(Component title, KeyMapping keybinding)
     {
         this.title = title;
         this.keyBinding = keybinding;
-        keyHint = Text.translatable("toast.inventory_tabs.disabled.key_hint", keyBinding.getBoundKeyLocalizedText().copy().formatted(Formatting.YELLOW)).formatted(Formatting.BLUE);
-        titleWidth = MinecraftClient.getInstance().textRenderer.getWidth(title);
-        hintWidth = MinecraftClient.getInstance().textRenderer.getWidth(keyHint);
+        keyHint = Component.translatable("toast.inventory_tabs.disabled.key_hint", keyBinding.getTranslatedKeyMessage().copy().withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.BLUE);
+        titleWidth = Minecraft.getInstance().font.width(title);
+        hintWidth = Minecraft.getInstance().font.width(keyHint);
     }
 
 
     @Override
-    public Visibility draw(DrawContext context, ToastManager manager, long elapsedTime) {
-        context.drawNineSlicedTexture(TEXTURE, 0, 0, getWidth(), getHeight(), 4, 160, 32, 0, 0);
-        context.drawText(manager.getClient().textRenderer, title, (getWidth() - titleWidth)/2, 7, 0xFFFFFF, false);
-        context.drawText(manager.getClient().textRenderer, keyHint, (getWidth() - hintWidth)/2, 18, 0xFFFFFF, false);
-
-        double time = 2000 * manager.getNotificationDisplayTimeMultiplier();
-
-        return elapsedTime >= time ? Visibility.HIDE : Visibility.SHOW;
+    public Visibility getWantedVisibility() {
+        return wantedVisibility;
     }
 
     @Override
-    public int getWidth() {
+    public void update(ToastManager manager, long fullyVisibleForMs) {
+        wantedVisibility = fullyVisibleForMs >= 2000 * manager.getNotificationDisplayTimeMultiplier() ? Visibility.HIDE : Visibility.SHOW;
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor context, Font font, long fullyVisibleForMs) {
+        context.blitSprite(RenderPipelines.GUI_TEXTURED, BACKGROUND_SPRITE, 0, 0, width(), height());
+        context.text(font, title, (width() - titleWidth) / 2, 7, 0xFFFFFF, false);
+        context.text(font, keyHint, (width() - hintWidth) / 2, 18, 0xFFFFFF, false);
+    }
+
+    @Override
+    public int width() {
         return Math.max(titleWidth, hintWidth) + 24;
     }
 }

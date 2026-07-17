@@ -2,25 +2,18 @@
 	"required": true,
 	"minVersion": "0.8",
 	"package": "folk.sisby.inventory_tabs.mixin",
-	"plugin": "folk.sisby.inventory_tabs.mixin.InventoryTabsPlugin",
-	"compatibilityLevel": "JAVA_16",
+	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"HandledScreenAccessor",
-		"MixinGenericContainerScreen",
-		"MixinGenericContainerScreenHandler",
 		"MixinHandledScreen",
-		"MixinKeyBinding",
 		"MixinMinecraftClient",
 		"MixinMouse",
-		"MixinScreenHandler",
-		"MixinShulkerBoxScreen",
-		"MixinShulkerBoxScreenHandler"
+		"MixinScreenHandler"
 	],
 	"injectors": {
 		"defaultRequire": 1
 	},
 	"mixins": [
-		"MixinBlockEntity",
 		"ShulkerBoxBlockAccessor"
 	]
 }

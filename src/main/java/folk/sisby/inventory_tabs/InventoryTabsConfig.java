@@ -21,13 +21,6 @@ public class InventoryTabsConfig extends WrappedConfig {
     @Comment("Less seamless, but trips anti-cheat less often")
     public boolean rotatePlayer = false;
 
-    @Comment("Remove the 1 unit padding in container screens them slightly taller and offset from other screens")
-    @Comment("If you're seeing stacks in the wrong places (offset up by 1 unit) on modded containers, turn this off")
-    public boolean consistentContainers = true;
-
-    @Comment("Strip titles from 6-row container screens to fit them onto minimum-ratio viewports")
-    public boolean compactLargeContainers = false;
-
     @Comment("Emits helpful information for setting up this config when joining a world")
     @Comment("Logs all registered screen handler IDs for use in screen overrides")
     @Comment("Logs all registry tab provider contents (blocks etc) to help find bad tabs")
