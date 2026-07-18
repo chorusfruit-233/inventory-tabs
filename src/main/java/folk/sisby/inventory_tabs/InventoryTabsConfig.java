@@ -87,7 +87,7 @@ public class InventoryTabsConfig extends WrappedConfig {
     @Comment("| block_chest          | L/R Multiblock, checks chest blocked state | Adds all AbstractChestBlocks")
     @Comment("| block_unique         | Only one tab can exist per block type      | Adds all CraftingTableBlocks, AnvilBlocks, CartographyTableBlocks, GrindstoneBlocks, LoomBlocks, and StonecutterBlocks")
     @Comment("| block_simple_storage | Sorted alongside other chest-like tabs     | Adds all BarrelBlocks")
-    @Comment("| block_simple         | No special logic                           | Adds all BlockWithEntities, except 25 known-bad vanilla block classes - this adds lots of invalid modded blocks!")
+    @Comment("| block_simple         | No special logic                           | Adds all BlockWithEntities, except 26 known-bad vanilla block classes - this adds lots of invalid modded blocks!")
     @Comment("| \"\"                   | No tab at all!                             | Use this to disable bad block tabs in your pack")
     @Comment("")
     public Map<String, String> blockProviderOverrides = ValueMap.builder("")

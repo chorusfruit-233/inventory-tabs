@@ -39,6 +39,7 @@ public class SimpleBlockTabProvider extends BlockTabProvider {
         blacklist.put(InventoryTabs.id("sculk_catalyst_block"), b -> b instanceof SculkCatalystBlock);
         blacklist.put(InventoryTabs.id("sculk_shrieker_block"), b -> b instanceof SculkShriekerBlock);
         blacklist.put(InventoryTabs.id("chiseled_bookshelf_block"), b -> b instanceof ChiseledBookShelfBlock);
+        blacklist.put(InventoryTabs.id("shelf_block"), b -> b instanceof ShelfBlock);
         blacklist.put(InventoryTabs.id("decorated_pot_block"), b -> b instanceof DecoratedPotBlock);
         blacklist.put(InventoryTabs.id("brushable_block"), b -> b instanceof BrushableBlock);
         matches.put(InventoryTabs.id("block_entity_provider_blacklist"), b -> b instanceof EntityBlock && blacklist.values().stream().noneMatch(p -> p.test(b)));
